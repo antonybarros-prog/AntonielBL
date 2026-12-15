@@ -660,7 +660,8 @@
         var a = minutosHora(r.pontoAberto), f = minutosHora(r.pontoFechado);
         if(a === null || f === null) return 0;
         var d = f - a; if(d < 0) d += 1440;
-        return d - 360;
+        var horas = d - 360;
+        return horas < 0 ? 0 : horas;
       }
       function statusKey(v){
         if(v === 'OK') return 'ok';
