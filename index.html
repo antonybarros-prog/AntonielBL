@@ -925,8 +925,12 @@
       /* ---------- Lista / resumo ---------- */
       function recordHTML(r){
         return '<article class="record record-compact">'
-          + '<div class="record-head"><h3>' + esc(formatarData(r.data)) + ' — ' + esc(r.prefixo || 'Prefixo não informado') + '</h3>'
-          + '<button class="primary small" type="button" data-pdf="' + esc(r.id) + '">PDF</button></div></article>';
+          + '<div class="record-head"><h3>' + esc(formatarData(r.data)) + ' — ' + esc(r.prefixo || 'Prefixo não informado') + '</h3></div>'
+          + '<div class="record-actions">'
+          + '<button class="primary small" type="button" data-pdf="' + esc(r.id) + '">PDF</button>'
+          + '<button class="secondary small" type="button" data-edit="' + esc(r.id) + '">Editar</button>'
+          + '<button class="danger-btn small" type="button" data-del="' + esc(r.id) + '">Excluir</button>'
+          + '</div></article>';
       }
 
       function reportHTML(){
@@ -1306,8 +1310,12 @@
         }).catch(function(){ toast('Nao foi possivel gerar o PDF.'); }).then(function(){ btn.disabled = false; btn.textContent = txt; });
       }
       $('lista').addEventListener('click', function(e){
-        var b = e.target.closest ? e.target.closest('[data-pdf]') : null;
-        if(b) pdfDoRegistro(b.getAttribute('data-pdf'), b);
+        var pdf = e.target.closest ? e.target.closest('[data-pdf]') : null;
+        var editBtn = e.target.closest ? e.target.closest('[data-edit]') : null;
+        var delBtn = e.target.closest ? e.target.closest('[data-del]') : null;
+        if(pdf) pdfDoRegistro(pdf.getAttribute('data-pdf'), pdf);
+        else if(editBtn) edit(editBtn.getAttribute('data-edit'));
+        else if(delBtn) askDelete(delBtn.getAttribute('data-del'));
       });
       $('zipBtn').addEventListener('click', function(){
         if(!registros.length){ toast('Ainda nao ha registros salvos.'); return; }
