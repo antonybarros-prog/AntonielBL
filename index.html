@@ -590,10 +590,6 @@
           <h2>Registros salvos</h2>
         </div>
         <div class="toolbar">
-          <div class="search">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>
-            <input id="busca" type="search" placeholder="Buscar por data ou prefixo..." aria-label="Buscar registros" />
-          </div>
           <button class="secondary" id="zipBtn" type="button">PDF por mês (ZIP)</button>
           <button class="secondary" id="pdfBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/></svg>PDF</button>
         </div>
@@ -951,10 +947,7 @@
       }
 
       function render(){
-        var q = $('busca').value.toLocaleLowerCase('pt-BR');
-        var lista = registros.filter(function(r){
-          return [r.data, r.prefixo].some(function(v){ return String(v || '').toLocaleLowerCase('pt-BR').indexOf(q) !== -1; });
-        });
+        var lista = registros;
         var totalMin = registros.reduce(function(s, r){ return s + minutosDoRegistro(r); }, 0);
         $('totalHoras').textContent = formatarMinutos(totalMin);
         $('statCount').textContent = String(registros.length);
@@ -969,14 +962,13 @@
           $('statLastWrap').hidden = true;
         }
         if(!lista.length){
-          $('lista').innerHTML = '<div class="empty"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/><path d="M8.5 11h5"/></svg><p>' + (registros.length ? 'Nenhum registro encontrado para esta busca.' : 'Nenhum registro ainda. Preencha o formulário acima para lançar o primeiro.') + '</p></div>';
+          $('lista').innerHTML = '<div class="empty"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/><path d="M8.5 11h5"/></svg><p>' + 'Nenhum registro salvo.' + '</p></div>';
         }else{
           $('lista').innerHTML = lista.map(recordHTML).join('');
         }
         var rep = reportHTML();
         $('printSheet').innerHTML = '<h1>Registro diário de atividade</h1><p><strong>Total de horas acumuladas: ' + rep.total + '</strong> · ' + registros.length + ' registro(s)</p>' + rep.html;
       }
-      $('busca').addEventListener('input', render);
 
       /* ---------- Exportações ---------- */
       $('pdfBtn').addEventListener('click', function(){
