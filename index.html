@@ -1015,8 +1015,7 @@
             }).join('');
             return '<article class="registro"><h2>Registro ' + (i+1) + ' — ' + esc(formatarData(r.data)) + ' | ' + esc(r.prefixo || 'Sem prefixo') + '</h2><div class="dados">' + linhas + '</div>' + (fotos ? '<h3>Fotos anexadas</h3><div class="fotos">' + fotos + '</div>' : '') + '</article>';
           }).join('');
-          var doc = '<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Registros de atividade</title><style>body{font:14px Arial,sans-serif;color:#111;margin:24px}h1{font-size:22px;margin-bottom:5px}h2{font-size:16px;margin:0 0 10px}h3{font-size:14px}.resumo{font-weight:bold;margin:12px 0 20px}.registro{border:1px solid #aaa;border-radius:6px;padding:12px;margin:0 0 16px;break-inside:avoid}.dados{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 18px}.dados p{margin:4px 0;overflow-wrap:anywhere}.fotos{display:flex;flex-wrap:wrap;gap:10px}figure{margin:0;width:130px}figure img{width:130px;height:100px;object-fit:contain;border:1px solid #ccc}figcaption{font-size:11px;overflow-wrap:anywhere}@media print{body{margin:12mm}}</style></head><body><h1>Registro diário de atividade</h1><p class="resumo">Total de horas acumuladas: ' + total + ' | Quantidade de registros: ' + registros.length + '</p>' + corpo + '<p>Para salvar em PDF: use Imprimir → Salvar como PDF no navegador.</p>  <script>if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});}</script>
-</body></html>';
+          var doc = '<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Registros de atividade</title><style>body{font:14px Arial,sans-serif;color:#111;margin:24px}h1{font-size:22px;margin-bottom:5px}h2{font-size:16px;margin:0 0 10px}h3{font-size:14px}.resumo{font-weight:bold;margin:12px 0 20px}.registro{border:1px solid #aaa;border-radius:6px;padding:12px;margin:0 0 16px;break-inside:avoid}.dados{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 18px}.dados p{margin:4px 0;overflow-wrap:anywhere}.fotos{display:flex;flex-wrap:wrap;gap:10px}figure{margin:0;width:130px}figure img{width:130px;height:100px;object-fit:contain;border:1px solid #ccc}figcaption{font-size:11px;overflow-wrap:anywhere}@media print{body{margin:12mm}}</style></head><body><h1>Registro diário de atividade</h1><p class="resumo">Total de horas acumuladas: ' + total + ' | Quantidade de registros: ' + registros.length + '</p>' + corpo + '<p>Para salvar em PDF: use Imprimir → Salvar como PDF no navegador.</p></body></html>';
           var blob = new Blob([doc], { type: 'text/html;charset=utf-8;' });
           var a = document.createElement('a');
           a.href = URL.createObjectURL(blob);
@@ -1360,6 +1359,6 @@
       })();
     </script>
 
-    <script>if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});}</script>
-</body>
+  <script>if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});}</script>
+  </body>
 </html>
