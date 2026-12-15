@@ -947,6 +947,10 @@
       }
 
       function render(){
+        registros.sort(function(a, b){
+          var porData = String(a.data || '').localeCompare(String(b.data || ''));
+          return porData || String(a.prefixo || '').localeCompare(String(b.prefixo || ''), 'pt-BR', { numeric: true });
+        });
         var lista = registros;
         var totalMin = registros.reduce(function(s, r){ return s + minutosDoRegistro(r); }, 0);
         $('totalHoras').textContent = formatarMinutos(totalMin);
