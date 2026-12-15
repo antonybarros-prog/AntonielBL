@@ -581,6 +581,12 @@
           </div>
         </div>
         <p class="hint" id="dbLastSaved">Nenhum salvamento nesta visita ainda.</p>
+        <div class="toolbar">
+          <button class="secondary" type="button" id="exportDbBtn">Baixar backup</button>
+          <button class="secondary" type="button" id="importDbBtn">Importar registros</button>
+          <input type="file" id="importDbInput" accept=".json,.csv,application/json,text/csv" hidden />
+        </div>
+        <p class="hint">Importe um backup deste app ou o CSV da versão anterior. O CSV não inclui fotos. Registros com o mesmo identificador não são substituídos.</p>
       </section>
 
       <!-- Registros -->
@@ -1078,50 +1084,81 @@
           toast('Não foi possível gerar o arquivo do banco de dados.');
         });
       });
-      if($('importDbBtn'))$('importDbBtn').addEventListener('click', function(){ abrirSeletorArquivo('importDbInput'); });
-      if($('importDbInput'))$('importDbInput').addEventListener('change', function(e){
-        var file = e.target.files && e.target.files[0];
-        e.target.value = '';
+      if($('importDbBtn')) $('importDbBtn').addEventListener('click', function(){ abrirSeletorArquivo('importDbInput'); });
+      function lerCsvAntigo(texto){
+        var linhas = [], linha = [], campo = '', aspas = false;
+        texto = texto.replace(/^\uFEFF/, '');
+        for(var i = 0; i < texto.length; i++){
+          var c = texto[i];
+          if(aspas){
+            if(c === '"' && texto[i+1] === '"'){ campo += '"'; i++; }
+            else if(c === '"') aspas = false;
+            else campo += c;
+          }else if(c === '"' && campo === '') aspas = true;
+          else if(c === ';'){ linha.push(campo); campo = ''; }
+          else if(c === '\n' || c === '\r'){
+            if(c === '\r' && texto[i+1] === '\n') i++;
+            linha.push(campo); linhas.push(linha); linha = []; campo = '';
+          }else campo += c;
+        }
+        if(aspas) throw new Error('Arquivo CSV incompleto.');
+        if(campo || linha.length){ linha.push(campo); linhas.push(linha); }
+        var cabecalho = ['Data','Prefixo do trem','Ponto aberto','Ponto fechado','Partida','Chegada','Horas do dia','T.O','CGC','PTX','EAT','Frigobar','Extintor','Farol','Banheiro','Número do lacre','Observações'];
+        if(!linhas.length || linhas[0].length !== cabecalho.length || !linhas[0].every(function(v,i){ return v.trim() === cabecalho[i]; })) throw new Error('CSV não reconhecido. Use o arquivo CSV exportado pela versão anterior.');
+        return linhas.slice(1).filter(function(l){ return l.some(function(x){return x !== '';}); }).map(function(l){
+          if(l.length !== fields.length) throw new Error('Linha incompleta no arquivo CSV.');
+          var r = {photos: []}; fields.forEach(function(f,i){r[f] = l[i];});
+          if(!r.data || !r.prefixo) throw new Error('Há um registro sem data ou prefixo no CSV.');
+          return r;
+        });
+      }
+      function idCsv(r, ordem){
+        var valor = JSON.stringify(fields.map(function(f){ return r[f]; })) + ':' + ordem;
+        return crypto.subtle.digest('SHA-256', new TextEncoder().encode(valor)).then(function(hash){
+          return 'csv-' + Array.from(new Uint8Array(hash)).map(function(n){return n.toString(16).padStart(2,'0');}).join('');
+        });
+      }
+      if($('importDbInput')) $('importDbInput').addEventListener('change', function(e){
+        var file = e.target.files && e.target.files[0]; e.target.value = '';
         if(!file) return;
-        var reader = new FileReader();
-        reader.onload = function(){
-          try{
-            var data = JSON.parse(String(reader.result || ''));
-            var listaImport = Array.isArray(data) ? data : (data.registros || []);
-            if(!Array.isArray(listaImport) || !listaImport.length){ toast('O arquivo não contém registros válidos.'); return; }
-            var conversoes = [];
-            var novos = listaImport.map(function(r, idx){
-              var item = { id: String(r.id || (Date.now() + idx)), photos: [] };
-              fields.forEach(function(f){ item[f] = r[f] || ''; });
-              (r.photos || []).forEach(function(ph, pi){
-                if(ph && ph.dataUrl){
-                  conversoes.push(dataUrlParaBlob(ph.dataUrl).then(function(b){
-                    if(b) item.photos[pi] = { name: ph.name || ('Foto ' + (pi+1)), type: ph.type || b.type, blob: b, addedAt: ph.addedAt || new Date().toISOString() };
-                  }));
-                } else if(ph && ph.blob){
-                  item.photos[pi] = ph;
-                }
-              });
-              return item;
-            });
-            Promise.all(conversoes).then(function(){
-              novos.forEach(function(n){ n.photos = (n.photos || []).filter(Boolean); });
-              /* Mescla por id: registros do arquivo substituem os de mesmo id */
-              var mapa = {};
-              registros.forEach(function(r){ mapa[r.id] = r; });
-              novos.forEach(function(n){ mapa[n.id] = n; });
-              registros = Object.keys(mapa).map(function(k){ return mapa[k]; });
-              registros.sort(function(a, b){ return String(a.id) < String(b.id) ? -1 : 1; });
-              render();
-              persistAll();
-              toast(novos.length + ' registro(s) importados e salvos no banco de dados local.');
-            });
-          }catch(err){
-            toast('Não foi possível ler este arquivo. Use um arquivo baixado por este aplicativo.');
+        if(!dbReady || !dbHandle){ toast('Aguarde o banco local ficar pronto antes de importar.'); return; }
+        var btn = $('importDbBtn'); btn.disabled = true;
+        file.text().then(function(texto){
+          if(/\.csv$/i.test(file.name)){
+            var lista = lerCsvAntigo(texto), ocorrencias = {};
+            return Promise.all(lista.map(function(r){
+              var chave = JSON.stringify(fields.map(function(f){return r[f];}));
+              var n = ocorrencias[chave] || 0; ocorrencias[chave] = n+1;
+              return idCsv(r,n).then(function(id){r.id = id; return r;});
+            }));
           }
-        };
-        reader.onerror = function(){ toast('Não foi possível ler o arquivo selecionado.'); };
-        reader.readAsText(file);
+          var data = JSON.parse(texto);
+          if(!data || data.app !== 'registro-diario-de-atividade' || !Array.isArray(data.registros)) throw new Error('Arquivo de backup não reconhecido.');
+          return Promise.all(data.registros.map(function(r){
+            if(!r || typeof r.id !== 'string' || !r.id || !Array.isArray(r.photos || [])) throw new Error('Registro inválido no backup.');
+            var item = {id:r.id, photos:[]}; fields.forEach(function(f){item[f] = r[f] || '';});
+            return Promise.all((r.photos || []).map(function(ph){
+              if(!ph || !ph.dataUrl) throw new Error('Foto incompleta no backup.');
+              return dataUrlParaBlob(ph.dataUrl).then(function(b){
+                if(!b) throw new Error('Não foi possível ler uma foto do backup.');
+                return {name:ph.name || 'Foto', type:ph.type || b.type, blob:b, addedAt:ph.addedAt || ''};
+              });
+            })).then(function(fotos){item.photos = fotos; return item;});
+          }));
+        }).then(function(novos){
+          if(!novos.length) throw new Error('O arquivo não contém registros.');
+          return new Promise(function(resolve,reject){
+            var tx = dbHandle.transaction(DB_STORE,'readwrite'), store = tx.objectStore(DB_STORE), adicionados = 0, repetidos = 0;
+            novos.forEach(function(r){
+              var req = store.get(r.id);
+              req.onsuccess = function(){if(req.result){repetidos++;}else{store.add(r); adicionados++;}};
+            });
+            tx.oncomplete = function(){resolve({adicionados:adicionados,repetidos:repetidos});};
+            tx.onerror = tx.onabort = function(){reject(new Error('Falha ao salvar; nenhum registro foi importado.'));};
+          });
+        }).then(function(resultado){
+          return dbLoadAll().then(function(items){registros = items; render(); marcarSalvo(); toast(resultado.adicionados + ' registro(s) importados; ' + resultado.repetidos + ' já existentes mantidos.');});
+        }).catch(function(err){toast(err.message || 'Não foi possível importar o arquivo.');}).then(function(){btn.disabled = false;});
       });
 
       /* ---------- Início ---------- */
